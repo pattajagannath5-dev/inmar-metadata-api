@@ -185,3 +185,9 @@ class SeedAndSKUSearchTests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
         self.assertEqual(resp.data["mapping_status"], SKU.MappingStatus.NORMALIZED)
         self.assertEqual(resp.data["location"], "Perimeter")
+
+    def test_health_check_endpoint(self):
+        resp = self.client.get("/health/")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.json(), {"status": "ok", "database": "connected"})
+

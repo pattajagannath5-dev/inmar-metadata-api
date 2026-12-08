@@ -65,3 +65,17 @@ Open: `http://127.0.0.1:8000/api/docs/`
   ```
 - `GET /api/v1/sku/?mapping_status=UNMAPPED` (data quality audit)
 - `POST /api/v1/sku/`, `GET/PUT/PATCH/DELETE /api/v1/sku/{sku}/`
+- `GET /health/` (service & PostgreSQL connectivity health check)
+
+## Deploy to Render (Blueprint)
+
+This repo includes [render.yaml](render.yaml) and [build.sh](build.sh) for one-click Blueprint deployment with managed PostgreSQL:
+
+1. Commit and push this repository to GitHub/GitLab.
+2. In the Render Dashboard, choose **New +** -> **Blueprint** and select your repository.
+3. Render provisions:
+   - **`inmar-metadata-db`**: Managed PostgreSQL database
+   - **`inmar-metadata-api`**: Python Web Service running `gunicorn config.wsgi:application`
+4. During deploy, `bash build.sh` automatically runs `collectstatic`, `migrate`, and `seed_data`, and Render verifies readiness at `/health/`.
+5. Once live, open `https://<your-service>.onrender.com/api/docs/` for Swagger UI.
+
