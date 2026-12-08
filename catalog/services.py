@@ -1,9 +1,14 @@
+"""Domain services for metadata normalization, taxonomy resolution, and SKU querying."""
+
+import logging
 from dataclasses import dataclass
 from typing import Optional
 
 from django.db.models import Q, QuerySet
 
 from catalog.models import Category, Department, Location, SKU, SubCategory
+
+logger = logging.getLogger("catalog.services")
 
 LOCATION_ALIASES: dict[str, str] = {
     "permiter": "Perimeter",
@@ -16,7 +21,7 @@ def clean_text(value: str) -> str:
 
 
 def normalize_location_name(name: str) -> tuple[str, bool]:
-    """Return canonical location name if a known typo alias applies, plus normalization flag."""
+    """Return the canonical location name if a known alias applies, plus whether it changed."""
     cleaned = clean_text(name)
     canonical = LOCATION_ALIASES.get(cleaned.lower())
     if canonical:
@@ -25,7 +30,7 @@ def normalize_location_name(name: str) -> tuple[str, bool]:
 
 
 def _location_query_variants(name: str) -> list[str]:
-    """Return canonical name plus any known aliases that map to it (for raw-text matching)."""
+    """Return canonical location name plus any known typo aliases that map to it."""
     canonical, _ = normalize_location_name(name)
     variants = {canonical}
     for alias, target in LOCATION_ALIASES.items():
@@ -48,7 +53,7 @@ class ResolutionResult:
 
 
 class TaxonomyResolver:
-    """Resolves raw SKU metadata strings to a canonical SubCategory when possible."""
+    """Resolve raw SKU metadata strings to a canonical SubCategory when possible."""
 
     @staticmethod
     def resolve(
@@ -57,6 +62,7 @@ class TaxonomyResolver:
         category: str,
         subcategory: str,
     ) -> ResolutionResult:
+        """Walk Location -> Department -> Category -> SubCategory and return resolution state."""
         raw_loc = clean_text(location)
         raw_dept = clean_text(department)
         raw_cat = clean_text(category)
@@ -198,4 +204,12 @@ def search_skus(
     if mapping_status and clean_text(mapping_status):
         qs = qs.filter(mapping_status__iexact=clean_text(mapping_status))
 
+    logger.debug(
+        "Executed SKU search (location=%r, department=%r, category=%r, subcategory=%r, status=%r)",
+        location,
+        department,
+        category,
+        subcategory,
+        mapping_status,
+    )
     return qs

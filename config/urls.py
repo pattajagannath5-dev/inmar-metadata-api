@@ -1,6 +1,10 @@
+"""Root URL configuration for the Inmar Retail Metadata & SKU REST API."""
+
+import logging
+
 from django.contrib import admin
 from django.db import DatabaseError, connection
-from django.http import JsonResponse
+from django.http import HttpRequest, JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -8,18 +12,24 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from catalog.views import home_view
 
-def health_check(_request):
-    """Lightweight health check verifying database connectivity."""
+logger = logging.getLogger("catalog.health")
+
+
+def health_check(_request: HttpRequest) -> JsonResponse:
+    """Verify PostgreSQL connectivity and return service health status."""
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
         return JsonResponse({"status": "ok", "database": "connected"}, status=200)
-    except DatabaseError:
+    except DatabaseError as exc:
+        logger.error("Database health check failed: %s", exc)
         return JsonResponse({"status": "error", "database": "unavailable"}, status=503)
 
 
 urlpatterns = [
+    path("", home_view, name="home"),
     path("health/", health_check, name="health-check"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("catalog.urls")),

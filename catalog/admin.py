@@ -1,3 +1,5 @@
+"""Django admin registrations for retail metadata and SKU models."""
+
 from django.contrib import admin
 
 from catalog.models import Category, Department, Location, SKU, SubCategory

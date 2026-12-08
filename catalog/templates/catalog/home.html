@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inmar Retail Metadata &amp; SKU REST API</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #15803d;
+      --amber: #b45309;
+      --slate: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+    header {
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.9rem;
+      line-height: 1.25;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.15rem;
+    }
+    ul {
+      margin: 0.4rem 0 0;
+      padding-left: 1.2rem;
+    }
+    li + li { margin-top: 0.45rem; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.87em;
+      background: #f1f5f9;
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    a.link { color: var(--accent); text-decoration: none; }
+    a.link:hover { text-decoration: underline; }
+    .pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: var(--slate);
+    }
+    .pill.matched { background: #dcfce7; color: var(--green); }
+    .pill.normalized { background: #fef3c7; color: var(--amber); }
+    .pill.unmapped { background: #e2e8f0; color: var(--slate); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Inmar Python Assessment · Django + DRF + PostgreSQL</span>
+      <h1>Retail Meta-Data &amp; SKU REST API</h1>
+      <p class="subtitle">
+        A 4-level hierarchical retail taxonomy service (<code>Location → Department → Category → SubCategory</code>)
+        paired with a resilient SKU ingestion and metadata-matching API.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="/api/docs/">Open Swagger UI (/api/docs/)</a>
+        <a class="btn" href="/api/redoc/">ReDoc (/api/redoc/)</a>
+        <a class="btn" href="/api/v1/location/">Browse Locations API</a>
+        <a class="btn" href="/health/">Health Check</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="stat">
+        <div class="stat-value">{{ counts.locations }}</div>
+        <div class="stat-label">Locations</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ counts.departments }}</div>
+        <div class="stat-label">Departments</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ counts.categories }}</div>
+        <div class="stat-label">Categories</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ counts.subcategories }}</div>
+        <div class="stat-label">SubCategories</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ counts.skus }}</div>
+        <div class="stat-label">
+          Total SKUs
+          (<span class="pill matched">{{ counts.matched }} matched</span>
+          <span class="pill normalized">{{ counts.normalized }} normalized</span>
+          <span class="pill unmapped">{{ counts.unmapped }} unmapped</span>)
+        </div>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>1. Assessment Design &amp; Data Modeling</h2>
+      <ul>
+        <li>
+          <strong>Normalized 4-Level Hierarchy:</strong>
+          <code>Location → Department → Category → SubCategory</code> uses foreign keys with
+          PostgreSQL case-insensitive unique constraints (<code>Lower('name')</code> scoped per parent)
+          and <code>on_delete=PROTECT</code>.
+        </li>
+        <li>
+          <strong>Safe Referential Deletion:</strong>
+          Any <code>DELETE</code> on a metadata node with existing child nodes (or SKUs referencing a
+          <code>SubCategory</code>) is rejected with <code>409 Conflict</code> instead of cascading away
+          downstream data.
+        </li>
+        <li>
+          <strong>Handling Dirty SKU Feed Data (<code>TaxonomyResolver</code>):</strong>
+          <ul>
+            <li>Trims leading/trailing whitespace (e.g. SKU <code>18</code>).</li>
+            <li>Normalizes the known location typo <code>Permiter → Perimeter</code> (marking SKUs as <code>NORMALIZED</code>) so querying <code>(Perimeter, Bakery, Bakery Bread, Bagels)</code> returns SKUs <code>1</code> &amp; <code>14</code>.</li>
+            <li>Preserves unmatched feed rows (SKUs <code>4, 6, 9, 13, 17</code>) as <code>UNMAPPED</code> with <code>subcategory = NULL</code> and original <code>raw_metadata</code> intact—never dropping rows or polluting master taxonomy.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>2. Key Endpoints</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Resource</th>
+            <th>Methods</th>
+            <th>Endpoint</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Locations</td>
+            <td><code>GET, POST, PUT, PATCH, DELETE</code></td>
+            <td><a class="link" href="/api/v1/location/"><code>/api/v1/location/</code></a></td>
+          </tr>
+          <tr>
+            <td>Departments</td>
+            <td><code>GET, POST, PUT, PATCH, DELETE</code></td>
+            <td><code>/api/v1/location/{location_id}/department/</code></td>
+          </tr>
+          <tr>
+            <td>Categories</td>
+            <td><code>GET, POST, PUT, PATCH, DELETE</code></td>
+            <td><code>/api/v1/location/{location_id}/department/{department_id}/category/</code></td>
+          </tr>
+          <tr>
+            <td>SubCategories</td>
+            <td><code>GET, POST, PUT, PATCH, DELETE</code></td>
+            <td><code>/api/v1/location/{location_id}/department/{department_id}/category/{category_id}/subcategory/</code></td>
+          </tr>
+          <tr>
+            <td>SKU Filter / Match</td>
+            <td><code>GET</code> / <code>POST</code></td>
+            <td>
+              <a class="link" href="/api/v1/sku/?location=Perimeter&amp;department=Bakery&amp;category=Bakery%20Bread&amp;subcategory=Bagels">
+                <code>/api/v1/sku/?location=Perimeter&amp;department=Bakery&amp;category=Bakery%20Bread&amp;subcategory=Bagels</code>
+              </a>
+              <br />
+              or <code>POST /api/v1/sku/search/</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Unmapped Audit</td>
+            <td><code>GET</code></td>
+            <td>
+              <a class="link" href="/api/v1/sku/?mapping_status=UNMAPPED">
+                <code>/api/v1/sku/?mapping_status=UNMAPPED</code>
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</body>
+</html>

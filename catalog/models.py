@@ -1,9 +1,11 @@
+"""Relational models for the 4-level retail metadata hierarchy and SKU catalog."""
+
 from django.db import models
 from django.db.models.functions import Lower
 
 
 class TimestampedModel(models.Model):
-    """Abstract base model with creation and update timestamps."""
+    """Abstract base model providing automatic creation and update timestamps."""
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -13,7 +15,7 @@ class TimestampedModel(models.Model):
 
 
 class Location(TimestampedModel):
-    """Top-level retail location (e.g. Perimeter, Center)."""
+    """Top-level retail location (e.g., Perimeter, Center)."""
 
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True, default="")
@@ -28,11 +30,12 @@ class Location(TimestampedModel):
         ]
 
     def __str__(self) -> str:
+        """Return the location name."""
         return self.name
 
 
 class Department(TimestampedModel):
-    """Department belonging to a Location (e.g. Bakery, Dairy)."""
+    """Department scoped under a Location (e.g., Bakery, Dairy)."""
 
     location = models.ForeignKey(
         Location,
@@ -53,11 +56,12 @@ class Department(TimestampedModel):
         ]
 
     def __str__(self) -> str:
+        """Return the hierarchical display path for the department."""
         return f"{self.location.name} > {self.name}"
 
 
 class Category(TimestampedModel):
-    """Category belonging to a Department (e.g. Bakery Bread)."""
+    """Category scoped under a Department (e.g., Bakery Bread)."""
 
     department = models.ForeignKey(
         Department,
@@ -79,11 +83,12 @@ class Category(TimestampedModel):
         ]
 
     def __str__(self) -> str:
+        """Return the hierarchical display path for the category."""
         return f"{self.department} > {self.name}"
 
 
 class SubCategory(TimestampedModel):
-    """SubCategory belonging to a Category (e.g. Bagels)."""
+    """SubCategory scoped under a Category (e.g., Bagels)."""
 
     category = models.ForeignKey(
         Category,
@@ -105,6 +110,7 @@ class SubCategory(TimestampedModel):
         ]
 
     def __str__(self) -> str:
+        """Return the hierarchical display path for the subcategory."""
         return f"{self.category} > {self.name}"
 
 
@@ -112,6 +118,8 @@ class SKU(TimestampedModel):
     """Product SKU linked to canonical metadata when resolvable, preserving raw feed values."""
 
     class MappingStatus(models.TextChoices):
+        """Resolution outcome comparing raw SKU metadata to canonical taxonomy."""
+
         MATCHED = "MATCHED", "Matched"
         NORMALIZED = "NORMALIZED", "Normalized"
         UNMAPPED = "UNMAPPED", "Unmapped"
@@ -143,4 +151,5 @@ class SKU(TimestampedModel):
         verbose_name_plural = "SKUs"
 
     def __str__(self) -> str:
+        """Return the SKU identifier and name."""
         return f"{self.sku} - {self.name}"

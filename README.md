@@ -6,6 +6,8 @@ Django + Django REST Framework + PostgreSQL service implementing a 4-level hiera
 
 - **Strict Relational Metadata Tree:** `Location`, `Department`, `Category`, and `SubCategory` use foreign keys with case-insensitive `UniqueConstraint`s per parent scope and `on_delete=models.PROTECT`.
 - **Safe `DELETE` Protection:** Attempting to `DELETE` a metadata node that still has child records (or SKUs referencing a `SubCategory`) returns `409 Conflict`.
+- **Uniform Error Envelope & Production Logging:** Centralized DRF exception handler formats all API errors (`400`, `404`, `409`, `500`) consistently under `{"error": {"code", "status_code", "message", "details"}}` with structured `stdout` logging (`LOG_LEVEL`).
+- **Pagination:** List and SKU search endpoints return paginated responses (`page`, `page_size` up to `100`, default `25`).
 - **Resilient SKU Ingestion & Search (`TaxonomyResolver`):**
   - Trims whitespace (e.g., `SKU 18`) and normalizes the known location typo `Permiter` -> `Perimeter` (`mapping_status = NORMALIZED`).
   - Preserves unmapped rows (`SKUs 4, 6, 9, 13, 17`) with `subcategory = NULL`, `mapping_status = UNMAPPED`, and `raw_metadata` intact rather than dropping rows or inventing invalid taxonomy nodes.

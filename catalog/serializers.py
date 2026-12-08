@@ -1,3 +1,5 @@
+"""DRF serializers for hierarchical retail metadata and SKU payloads."""
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -6,12 +8,13 @@ from catalog.services import TaxonomyResolver, clean_text
 
 
 class UniqueNameValidationMixin:
-    """Shared validation for case-insensitive uniqueness within an optional parent scope."""
+    """Validate non-blank, case-insensitive uniqueness within an optional parent scope."""
 
     parent_kwarg: str | None = None
     parent_field: str | None = None
 
     def validate_name(self, value: str) -> str:
+        """Trim whitespace and reject blank or duplicate names in the target scope."""
         cleaned = clean_text(value)
         if not cleaned:
             raise serializers.ValidationError("Name cannot be blank.")
@@ -34,6 +37,8 @@ class UniqueNameValidationMixin:
 
 
 class LocationSerializer(UniqueNameValidationMixin, serializers.ModelSerializer):
+    """Serializer for top-level retail Location resources."""
+
     class Meta:
         model = Location
         fields = ["id", "name", "description", "created_at", "updated_at"]
@@ -41,6 +46,8 @@ class LocationSerializer(UniqueNameValidationMixin, serializers.ModelSerializer)
 
 
 class DepartmentSerializer(UniqueNameValidationMixin, serializers.ModelSerializer):
+    """Serializer for Department resources nested under a Location."""
+
     parent_kwarg = "location_id"
     parent_field = "location"
     location_id = serializers.IntegerField(read_only=True)
@@ -52,6 +59,8 @@ class DepartmentSerializer(UniqueNameValidationMixin, serializers.ModelSerialize
 
 
 class CategorySerializer(UniqueNameValidationMixin, serializers.ModelSerializer):
+    """Serializer for Category resources nested under a Department."""
+
     parent_kwarg = "department_id"
     parent_field = "department"
     department_id = serializers.IntegerField(read_only=True)
@@ -63,6 +72,8 @@ class CategorySerializer(UniqueNameValidationMixin, serializers.ModelSerializer)
 
 
 class SubCategorySerializer(UniqueNameValidationMixin, serializers.ModelSerializer):
+    """Serializer for SubCategory resources nested under a Category."""
+
     parent_kwarg = "category_id"
     parent_field = "category"
     category_id = serializers.IntegerField(read_only=True)
@@ -134,6 +145,7 @@ class SKUSerializer(serializers.ModelSerializer):
         }
     )
     def get_raw_metadata(self, obj: SKU) -> dict[str, str]:
+        """Return the trimmed raw feed metadata strings captured for this SKU."""
         return {
             "location": obj.raw_location,
             "department": obj.raw_department,
@@ -142,6 +154,7 @@ class SKUSerializer(serializers.ModelSerializer):
         }
 
     def to_representation(self, instance: SKU) -> dict:
+        """Render canonical metadata names when linked, falling back to raw feed values."""
         return {
             "sku": instance.sku,
             "name": instance.name,
@@ -178,12 +191,14 @@ class SKUSerializer(serializers.ModelSerializer):
         }
 
     def validate_name(self, value: str) -> str:
+        """Trim whitespace and reject blank SKU names."""
         cleaned = clean_text(value)
         if not cleaned:
             raise serializers.ValidationError("SKU name cannot be blank.")
         return cleaned
 
     def validate(self, attrs: dict) -> dict:
+        """Ensure new SKUs provide either subcategory_id or all four metadata strings."""
         if self.instance is None:
             has_subcat_id = attrs.get("subcategory") is not None
             has_all_names = all(
@@ -205,6 +220,7 @@ class SKUSerializer(serializers.ModelSerializer):
     def _apply_resolution(
         self, validated_data: dict, instance: SKU | None = None
     ) -> dict:
+        """Populate canonical subcategory link and mapping_status from inputs."""
         subcat_obj = validated_data.pop("subcategory", None)
         raw_keys = ("raw_location", "raw_department", "raw_category", "raw_subcategory")
         has_any_raw_input = any(k in validated_data for k in raw_keys)
@@ -244,10 +260,12 @@ class SKUSerializer(serializers.ModelSerializer):
         return validated_data
 
     def create(self, validated_data: dict) -> SKU:
+        """Create a SKU after resolving its metadata taxonomy."""
         fields = self._apply_resolution(validated_data)
         return SKU.objects.create(**fields)
 
     def update(self, instance: SKU, validated_data: dict) -> SKU:
+        """Update a SKU and re-resolve metadata if taxonomy fields changed."""
         fields = self._apply_resolution(validated_data, instance=instance)
         for attr, value in fields.items():
             setattr(instance, attr, value)
@@ -256,7 +274,7 @@ class SKUSerializer(serializers.ModelSerializer):
 
 
 class SKUSearchRequestSerializer(serializers.Serializer):
-    """Input payload for POST /api/v1/sku/search/."""
+    """Input payload serializer for POST /api/v1/sku/search/."""
 
     location = serializers.CharField(required=False, allow_blank=True, default="")
     department = serializers.CharField(required=False, allow_blank=True, default="")

@@ -1,3 +1,5 @@
+"""Nested and top-level DRF router definitions for the catalog API."""
+
 from django.urls import include, path
 from rest_framework_nested import routers
 
